@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.js" },
+    { "source": "/", "destination": "/tip.html" },
+    { "source": "/tip", "destination": "/tip.html" },
+    { "source": "/alert", "destination": "/alert.html" }
+  ]
+}

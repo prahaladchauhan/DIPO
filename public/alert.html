@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>OBS Tip Alert</title>
+<style>
+  body {
+    margin: 0; background: transparent; overflow: hidden;
+    font-family: 'Segoe UI', sans-serif;
+    display: flex; justify-content: center; align-items: flex-start; height: 100vh;
+  }
+  #alert-box {
+    margin-top: 30px; padding: 18px 32px; border-radius: 16px;
+    background: linear-gradient(135deg, #1e1e2f, #2a2a4a);
+    border: 3px solid #22c55e; color: white; text-align: center;
+    box-shadow: 0 10px 30px rgba(34, 197, 94, 0.4);
+    transform: translateY(-220px); opacity: 0;
+    transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    max-width: 420px;
+  }
+  #alert-box.show { transform: translateY(0); opacity: 1; }
+  #a-img {
+    display: none;
+    max-width: 180px;
+    max-height: 180px;
+    border-radius: 12px;
+    margin: 0 auto 10px auto;
+    border: 2px solid #facc15;
+    object-fit: cover;
+  }
+  .name { font-size: 26px; font-weight: bold; color: #22c55e; }
+  .amount { font-size: 34px; font-weight: 800; color: #facc15; margin: 4px 0; }
+  .msg { font-size: 18px; color: #e2e8f0; }
+</style>
+</head>
+<body>
+
+<div id="alert-box">
+  <img id="a-img" alt="Supporter Image">
+  <div class="name" id="a-name"></div>
+  <div class="amount" id="a-amount"></div>
+  <div class="msg" id="a-msg"></div>
+</div>
+
+<audio id="a-sound" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3"></audio>
+
+<script>
+  const queue = [];
+  let showing = false;
+
+  function showNext() {
+    if (showing || queue.length === 0) return;
+    showing = true;
+    const tip = queue.shift();
+
+    const imgEl = document.getElementById('a-img');
+    if (tip.image) {
+      imgEl.src = tip.image;
+      imgEl.style.display = 'block';
+    } else {
+      imgEl.style.display = 'none';
+      imgEl.src = '';
+    }
+
+    document.getElementById('a-name').innerText = tip.name;
+    document.getElementById('a-amount').innerText = `₹${tip.amount}`;
+    document.getElementById('a-msg').innerText = tip.message;
+
+    const box = document.getElementById('alert-box');
+    const sound = document.getElementById('a-sound');
+    box.classList.add('show');
+    sound.currentTime = 0;
+    sound.play().catch(() => {});
+
+    setTimeout(() => {
+      const speech = new SpeechSynthesisUtterance(`${tip.name} ne ${tip.amount} rupaye ka support kiya. ${tip.message}`);
+      speech.lang = 'hi-IN';
+      window.speechSynthesis.speak(speech);
+    }, 800);
+
+    setTimeout(() => {
+      box.classList.remove('show');
+      setTimeout(() => { showing = false; showNext(); }, 600);
+    }, 7000);
+  }
+
+  setInterval(async () => {
+    try {
+      const res = await fetch('/api/get-alerts');
+      const alerts = await res.json();
+      if (alerts.length > 0) {
+        queue.push(...alerts);
+        showNext();
+      }
+    } catch (e) {}
+  }, 2500);
+</script>
+
+</body>
+</html>

@@ -42,6 +42,7 @@ app.post('/api/create-tip', async (req, res) => {
     pendingTips.push(tip);
 
     await redis.set(PENDING_KEY, pendingTips);
+    console.log('Tip saved:', tip.name, tip.amount);
     res.json({ success: true, tipId: tip.id });
   } catch (err) {
     console.error(err);
@@ -61,6 +62,8 @@ app.post('/api/webhook', async (req, res) => {
     const amountMatch = notifText.match(/(?:₹|Rs\.?|INR)\s*([0-9,]+(?:\.[0-9]{1,2})?)/i);
     const paidAmount = amountMatch ? parseFloat(amountMatch[1].replace(/,/g, '')) : 0;
 
+    console.log('Webhook received:', { notifText, paidAmount });
+
     if (paidAmount <= 0) {
       return res.status(200).send('No valid amount found');
     }
@@ -78,9 +81,11 @@ app.post('/api/webhook', async (req, res) => {
       confirmedAlerts.push({ ...matchedTip, confirmedAt: Date.now() });
       await redis.set(ALERTS_KEY, confirmedAlerts);
 
+      console.log('Matched alert:', matchedTip.name, matchedTip.amount);
       return res.status(200).json({ status: 'matched', tip: matchedTip });
     }
 
+    console.log('Ignored: No matching pending tip for', paidAmount);
     return res.status(200).json({ status: 'ignored', reason: 'No matching pending tip' });
   } catch (err) {
     console.error(err);
